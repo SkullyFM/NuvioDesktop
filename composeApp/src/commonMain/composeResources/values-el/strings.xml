@@ -800,6 +800,8 @@
   <string name="settings_simkl_credentials_title">Κλειδί API SIMKL</string>
   <string name="settings_simkl_credentials_description">Δημιουργήστε μια εφαρμογή στο simkl.com/settings/developer/ (Mobile, desktop &amp; browser apps) και επικολλήστε το Client ID της. Χρησιμοποιήστε το http://127.0.0.1/auth/simkl ως Redirect URI· δεν χρειάζεται μυστικό κλειδί.</string>
   <string name="settings_simkl_client_id">Client ID</string>
+  <string name="settings_simkl_redirect_uri_label">URI ανακατεύθυνσης</string>
+  <string name="settings_simkl_copy_redirect">Αντιγραφή ανακατεύθυνσης</string>
   <string name="settings_simkl_credentials_save">Αποθήκευση</string>
   <string name="settings_simkl_credentials_clear">Εκκαθάριση</string>
   <string name="settings_simkl_connect">Σύνδεση με το SIMKL</string>
@@ -1065,6 +1067,18 @@
   <string name="settings_sync_fork_local_note">Οι ρυθμίσεις του προγράμματος αναπαραγωγής, των καρτών αφισών, των plugins, της διάταξης υπολογιστή και όλες οι υπόλοιπες ρυθμίσεις ειδικές για το fork παραμένουν πάντα σε αυτή τη συσκευή.</string>
   <string name="settings_appearance_amoled_black">AMOLED Μαύρο</string>
   <string name="settings_appearance_amoled_description">Χρήση καθαρού μαύρου φόντου για οθόνες OLED.</string>
+  <string name="settings_appearance_browse_background">Φόντο σελίδων</string>
+  <string name="settings_appearance_browse_background_description">Στυλ φόντου για την Αρχική, την Ανακάλυψη, τη Βιβλιοθήκη, την Αναζήτηση, τους καταλόγους, τις Ρυθμίσεις, τη Ζωντανή TV, τη Μουσική και το Ημερολόγιο. Όσο το Ατμοσφαιρικό φόντο είναι ενεργό για την Προσαρμοστική ή τη Λειτουργία TV, η Αρχική, η Ανακάλυψη, η Βιβλιοθήκη και η Αναζήτηση χρησιμοποιούν εκείνο.</string>
+  <string name="settings_appearance_browse_background_match">Όπως το φόντο</string>
+  <string name="settings_appearance_browse_background_match_description">Χρήση του απλού χρώματος φόντου του θέματος.</string>
+  <string name="settings_appearance_browse_background_sky">Απόχρωση έμφασης</string>
+  <string name="settings_appearance_browse_background_sky_description">Φόντο σελίδας με απαλή απόχρωση και λάμψη στο χρώμα έμφασης.</string>
+  <string name="settings_appearance_browse_background_gradient">Διαβάθμιση έμφασης</string>
+  <string name="settings_appearance_browse_background_gradient_description">Φόντο με το χρώμα έμφασης, τη διαβάθμιση έμφασης και την κατεύθυνση διαβάθμισης.</string>
+  <string name="settings_appearance_browse_background_ambient_active">Το Ατμοσφαιρικό φόντο είναι ενεργό, οπότε το χρησιμοποιούν η Αρχική, η Ανακάλυψη, η Βιβλιοθήκη και η Αναζήτηση. Οι Ρυθμίσεις, η Ζωντανή TV και οι άλλες σελίδες ακολουθούν αυτή την επιλογή.</string>
+  <string name="settings_appearance_browse_background_styles">Λειτουργίες εμφάνισης Αρχικής</string>
+  <string name="settings_appearance_browse_background_styles_description">Οι λειτουργίες εμφάνισης της Αρχικής στις οποίες η Αρχική, η Ανακάλυψη, η Βιβλιοθήκη, η Αναζήτηση και οι σελίδες καταλόγων χρησιμοποιούν αυτό το φόντο. Οι Ρυθμίσεις, η Ζωντανή TV και οι άλλες σελίδες το χρησιμοποιούν πάντα.</string>
+  <string name="settings_appearance_browse_background_styles_none">Καμία</string>
   <string name="settings_appearance_app_font">Γραμματοσειρά εφαρμογής</string>
   <string name="settings_appearance_app_font_default">JetBrains Sans (ενσωματωμένη)</string>
   <string name="settings_appearance_app_font_sheet_title">Επιλογή γραμματοσειράς εφαρμογής</string>
@@ -3065,6 +3079,7 @@
   <string name="library_other">Άλλο</string>
   <string name="library_source_cloud">Cloud</string>
   <string name="library_source_saved">Αποθηκευμένα</string>
+  <string name="library_history_title">Ιστορικό</string>
   <string name="library_title">Βιβλιοθήκη</string>
   <string name="library_trakt_empty_message">Συνδέστε το Trakt και αποθηκεύστε τίτλους στη λίστα παρακολούθησης ή σε προσωπικές λίστες.</string>
   <string name="library_trakt_empty_title">Η βιβλιοθήκη Trakt σας είναι κενή</string>
@@ -3706,6 +3721,9 @@
   <string name="settings_home_tv_full_backdrop_description">Το backdrop γίνεται πλήρους οθόνης αντί να σβήνει πάνω από τις αφίσες.</string>
   <string name="settings_home_tv_ambient_background">Ατμοσφαιρικό φόντο</string>
   <string name="settings_home_tv_ambient_background_description">Χρωματίζει την οθόνη με μια θολή απόχρωση του backdrop αντί για μαύρο.</string>
+    <string name="settings_home_tv_two_rows">Δύο σειρές</string>
+    <string name="settings_home_tv_two_rows_description">Δείχνει την επόμενη σειρά κάτω από την επιλεγμένη και μετακινεί τον τίτλο, τα στοιχεία και τους ηθοποιούς προς τα πάνω.</string>
+    <string name="settings_home_tv_two_rows_needs_landscape">Χρειάζεται οριζόντιες κάρτες (Ρυθμίσεις &gt; Εμφάνιση &gt; Λειτουργία οριζόντιας προβολής για αφίσες ραφιών).</string>
   <string name="settings_home_row_jump_dots">Τελείες μετάβασης γραμμής</string>
   <string name="settings_home_row_jump_dots_description">Τελείες με δυνατότητα κλικ για γρήγορη πλοήγηση.</string>
   <string name="settings_home_search_trailers">Τρέιλερ στην Αναζήτηση</string>
@@ -3901,6 +3919,7 @@
   <string name="setup_wizard_scale_subtitle">Κάντε το κείμενο και τα κουμπιά άνετα στην ανάγνωση από εκεί που κάθεστε. Αυτό το πλαίσιο μεγαλώνει και μικραίνει μαζί τους.</string>
   <string name="setup_wizard_scale_description">Τα πάντα στο Nuvio, μαζί με τα μενού και το κείμενο.</string>
   <string name="setup_wizard_scale_shortcut">Τα Ctrl + συν και Ctrl + πλην το αλλάζουν οποιαδήποτε στιγμή.</string>
+  <string name="setup_wizard_vrr_hint">Ενεργοποιήστε το αν η οθόνη σας χρησιμοποιεί VRR (G-Sync ή FreeSync). Μπορεί να κάνει το περιβάλλον πιο ομαλό και να σταματήσει το τρεμόπαιγμα σε πάνελ OLED και VA.</string>
   <string name="setup_wizard_panels_title">Ενότητες</string>
   <string name="setup_wizard_panels_subtitle">Το Nuvio κάνει περισσότερα από ταινίες και σειρές. Επιλέξτε τι εμφανίζεται στην πλοήγηση· η Αρχική, η Αναζήτηση και η Βιβλιοθήκη είναι πάντα εκεί.</string>
   <string name="setup_wizard_panels_tonight">Βοηθά να διαλέξετε τι θα δείτε απόψε, με λίγες γρήγορες ερωτήσεις ή ένα στρίψιμο νομίσματος.</string>
@@ -5268,4 +5287,33 @@
     <string name="tonight_source_because">Προσθήκη Επειδή είδατε</string>
     <string name="tonight_source_favourites">Προσθήκη Περισσότερα σαν τα αγαπημένα σας</string>
     <string name="tonight_source_description">Οι τίτλοι αυτής της σειράς της Ανακάλυψης προστίθενται σε αυτούς από τους οποίους διαλέγει ο επιλογέας (έως 15 ανά σειρά). Η σειρά πρέπει να είναι ενεργή στις ρυθμίσεις της Ανακάλυψης.</string>
+    <string name="settings_appearance_section_sounds">ΗΧΟΙ ΠΛΟΗΓΗΣΗΣ</string>
+    <string name="settings_appearance_nav_sounds">Ηχητικά εφέ περιήγησης</string>
+    <string name="settings_appearance_nav_sounds_description">Αναπαραγωγή διακριτικών ήχων κατά την πλοήγηση, την επιλογή και την επιστροφή. Αυτόματη σίγαση κατά την αναπαραγωγή βίντεο.</string>
+    <string name="settings_appearance_nav_sounds_off">Ανενεργό</string>
+    <string name="settings_appearance_nav_sounds_official">Επίσημοι</string>
+    <string name="settings_appearance_nav_sounds_custom">Προσαρμοσμένα αρχεία</string>
+    <string name="settings_appearance_nav_sounds_volume">Ένταση ήχων</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Ρυθμίστε την ένταση των ηχητικών εφέ περιήγησης.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Μόνο πληκτρολόγιο και χειριστήριο</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Αναπαραγωγή ήχων μόνο με πληκτρολόγιο, χειριστήριο ή τηλεχειριστήριο. Απενεργοποιήστε το για κλικ ποντικιού.</string>
+    <string name="settings_appearance_nav_sounds_preview">Προεπισκόπηση ήχων</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Ακούστε πώς ακούγεται κάθε ενέργεια πλοήγησης στην τρέχουσα ένταση.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Ήχος πλοήγησης</string>
+    <string name="settings_appearance_nav_sounds_select">Ήχος επιλογής</string>
+    <string name="settings_appearance_nav_sounds_back">Ήχος επιστροφής</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Πλοήγηση</string>
+    <string name="settings_appearance_nav_sounds_select_short">Επιλογή</string>
+    <string name="settings_appearance_nav_sounds_back_short">Πίσω</string>
+    <string name="settings_appearance_nav_sounds_official_default">Επίσημος (προεπιλογή)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Επιλογή</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Υποστηρίζει αρχεία WAV, AIFF και AU έως 5 MB. Τα κενά πεδία χρησιμοποιούν τον επίσημο ήχο.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">Σε %1$d ώρα</item>
+        <item quantity="other">Σε %1$d ώρες</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">Σε %1$d λεπτό</item>
+        <item quantity="other">Σε %1$d λεπτά</item>
+    </plurals>
 </resources>

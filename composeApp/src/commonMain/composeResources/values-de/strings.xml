@@ -449,6 +449,18 @@
     <string name="settings_account_status_signed_in">Angemeldet</string>
     <string name="settings_appearance_amoled_black">AMOLED-Schwarz</string>
     <string name="settings_appearance_amoled_description">Reines Schwarz für OLED-Bildschirme verwenden.</string>
+    <string name="settings_appearance_browse_background">Seitenhintergrund</string>
+    <string name="settings_appearance_browse_background_description">Hintergrundstil für Start, Entdecken, Bibliothek, Suche, Kataloge, Einstellungen, Live-TV, Musik und den Kalender. Solange der Ambient-Hintergrund für Adaptiv oder den TV-Modus eingeschaltet ist, nutzen Start, Entdecken, Bibliothek und Suche stattdessen diesen.</string>
+    <string name="settings_appearance_browse_background_match">Wie Hintergrund</string>
+    <string name="settings_appearance_browse_background_match_description">Die einfache Hintergrundfarbe des Designs verwenden.</string>
+    <string name="settings_appearance_browse_background_sky">Akzentschimmer</string>
+    <string name="settings_appearance_browse_background_sky_description">Seitenhintergrund mit sanftem Schimmer und Leuchten in Ihrer Akzentfarbe.</string>
+    <string name="settings_appearance_browse_background_gradient">Akzentverlauf</string>
+    <string name="settings_appearance_browse_background_gradient_description">Hintergrund aus Akzentfarbe, Akzentverlauf und Verlaufsrichtung gestalten.</string>
+    <string name="settings_appearance_browse_background_ambient_active">Der Ambient-Hintergrund ist eingeschaltet, daher nutzen Start, Entdecken, Bibliothek und Suche ihn. Einstellungen, Live-TV und die übrigen Seiten folgen weiterhin dieser Auswahl.</string>
+    <string name="settings_appearance_browse_background_styles">Anzeigemodi der Startseite</string>
+    <string name="settings_appearance_browse_background_styles_description">Die Anzeigemodi der Startseite, in denen Start, Entdecken, Bibliothek, Suche und Katalogseiten diesen Hintergrund nutzen. Einstellungen, Live-TV und die übrigen Seiten nutzen ihn immer.</string>
+    <string name="settings_appearance_browse_background_styles_none">Keine</string>
     <string name="settings_appearance_app_language">App-Sprache</string>
     <string name="settings_appearance_app_language_sheet_title">Sprache wählen</string>
     <string name="settings_appearance_continue_watching_description">Anzeigen, ausblenden und gestalten der Weiterschauen-Reihe.</string>
@@ -1654,6 +1666,8 @@
     <string name="settings_simkl_credentials_title">SIMKL-API-Schlüssel</string>
     <string name="settings_simkl_credentials_description">Registriere eine App auf simkl.com/settings/developer/ (Mobile, desktop &amp; browser apps) und füge ihre Client-ID ein. Verwende http://127.0.0.1/auth/simkl als Redirect-URI; ein Secret ist nicht nötig.</string>
     <string name="settings_simkl_client_id">Client-ID</string>
+    <string name="settings_simkl_redirect_uri_label">Weiterleitungs-URI</string>
+    <string name="settings_simkl_copy_redirect">Weiterleitung kopieren</string>
     <string name="settings_simkl_credentials_save">Speichern</string>
     <string name="settings_simkl_credentials_clear">Löschen</string>
     <string name="settings_simkl_connect">Mit SIMKL verbinden</string>
@@ -3106,6 +3120,7 @@
     <string name="calendar_next_month">Nächster Monat</string>
     <string name="library_source_cloud">Cloud</string>
     <string name="library_source_saved">Gespeichert</string>
+    <string name="library_history_title">Verlauf</string>
     <string name="cloud_library_added_days_ago">Vor %1$d T. hinzugefügt</string>
     <string name="cloud_library_added_today">Heute hinzugefügt</string>
     <string name="cloud_library_choose_episode">Wähle eine Folge zum Abspielen</string>
@@ -3706,6 +3721,9 @@
     <string name="settings_home_tv_full_backdrop_description">Das Hintergrundbild füllt den ganzen Bildschirm, statt über den Postern auszublenden.</string>
     <string name="settings_home_tv_ambient_background">Ambient-Hintergrund</string>
     <string name="settings_home_tv_ambient_background_description">Färbt den Bildschirm mit einem verschwommenen Farbschleier des Hintergrundbilds statt mit Schwarz.</string>
+    <string name="settings_home_tv_two_rows">Zwei Reihen</string>
+    <string name="settings_home_tv_two_rows_description">Zeigt die nächste Reihe unter der ausgewählten und schiebt Titel, Details und Besetzung nach oben.</string>
+    <string name="settings_home_tv_two_rows_needs_landscape">Benötigt Querformat-Karten (Einstellungen &gt; Erscheinungsbild &gt; Querformat für Regalposter).</string>
     <string name="settings_home_row_jump_dots">Reihen-Sprungpunkte</string>
     <string name="settings_home_row_jump_dots_description">Anklickbare Punkte für schnelle Navigation.</string>
     <string name="settings_home_search_trailers">Trailer in der Suche</string>
@@ -3901,6 +3919,7 @@
     <string name="setup_wizard_scale_subtitle">Text und Schaltflächen so einstellen, dass sie sich von Ihrem Platz aus bequem lesen lassen. Dieses Fenster wächst und schrumpft mit.</string>
     <string name="setup_wizard_scale_description">Alles in Nuvio, auch Menüs und Text.</string>
     <string name="setup_wizard_scale_shortcut">Strg + Plus und Strg + Minus ändern sie jederzeit.</string>
+    <string name="setup_wizard_vrr_hint">Einschalten, wenn dein Bildschirm VRR (G-Sync oder FreeSync) nutzt. Die Oberfläche kann dann flüssiger laufen und auf OLED- und VA-Panels nicht mehr flackern.</string>
     <string name="setup_wizard_panels_title">Bereiche</string>
     <string name="setup_wizard_panels_subtitle">Nuvio kann mehr als Filme und Serien. Wählen Sie, was in der Navigation erscheint; Start, Suche und Bibliothek sind immer da.</string>
     <string name="setup_wizard_panels_tonight">Hilft bei der Wahl für heute Abend, mit ein paar schnellen Fragen oder einem Münzwurf.</string>
@@ -5348,4 +5367,33 @@
     <string name="tonight_source_because">Weil du gesehen hast hinzufügen</string>
     <string name="tonight_source_favourites">Mehr wie deine Favoriten hinzufügen</string>
     <string name="tonight_source_description">Titel aus dieser Entdecken-Zeile kommen zu denen hinzu, aus denen die Auswahl wählt (bis zu 15 pro Zeile). Die Zeile muss in den Einstellungen von Entdecken eingeschaltet sein.</string>
+    <string name="settings_appearance_section_sounds">NAVIGATIONSTÖNE</string>
+    <string name="settings_appearance_nav_sounds">Soundeffekte beim Stöbern</string>
+    <string name="settings_appearance_nav_sounds_description">Dezente Soundeffekte beim Navigieren, Auswählen und Zurückgehen abspielen. Während der Videowiedergabe automatisch stumm.</string>
+    <string name="settings_appearance_nav_sounds_off">Aus</string>
+    <string name="settings_appearance_nav_sounds_official">Offiziell</string>
+    <string name="settings_appearance_nav_sounds_custom">Eigene Dateien</string>
+    <string name="settings_appearance_nav_sounds_volume">Lautstärke</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Lautstärke der Navigationstöne anpassen.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Nur Tastatur und Controller</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Töne nur bei Bedienung mit Tastatur, Controller oder Fernbedienung abspielen. Deaktivieren, um Mausklicks einzuschließen.</string>
+    <string name="settings_appearance_nav_sounds_preview">Töne testen</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Hören Sie jeden Navigationston in der aktuellen Lautstärke.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Navigationston</string>
+    <string name="settings_appearance_nav_sounds_select">Auswahlton</string>
+    <string name="settings_appearance_nav_sounds_back">Zurück-Ton</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Navigieren</string>
+    <string name="settings_appearance_nav_sounds_select_short">Auswählen</string>
+    <string name="settings_appearance_nav_sounds_back_short">Zurück</string>
+    <string name="settings_appearance_nav_sounds_official_default">Offiziell (Standard)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Auswählen</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Unterstützt WAV-, AIFF- und AU-Dateien bis 5 MB. Leere Felder verwenden den offiziellen Ton.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">In %1$d Stunde</item>
+        <item quantity="other">In %1$d Stunden</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">In %1$d Minute</item>
+        <item quantity="other">In %1$d Minuten</item>
+    </plurals>
 </resources>

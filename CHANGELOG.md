@@ -2,8 +2,53 @@
 
 ## Unreleased
 
+### Added
+
+- **TV Mode: Two Rows** - Settings > Home screen > **Two rows** (TV Mode with Settings > Layout > Landscape posters on, off by default) shows the next row under the focused one, dimmed, and moves the title, details and cast up into the space above, with the discovery badges kept above the first row. The cards stay the same size. The lower row is a preview: clicking one of its cards opens it, while hovering it does not move the focus. Down moves the pair along one row.
+
+### Changed
+
+- **Clearer YouTube "Not A Bot" Message** - when a YouTube tab video won't open because YouTube asks to confirm you're not a bot, the message now says what to do. Signed out, it suggests signing in under Settings > YouTube account. Signed in and refused as the account too, it says the sign-in has probably expired (sign out and back in), and to check the PC's clock and time zone and try without a VPN if it keeps happening. Signed in otherwise, it says YouTube puts the check on the connection, not the account, and that it is common on VPNs, proxies and shared networks: a reporter's log showed a working sign-in (every feed loaded) on a connection YouTube was throttling, where the account retry only got "The page needs to be reloaded", which is no verdict on the sign-in. Other sign-in walls keep YouTube's own wording. Not yet tried.
+- **YouTube Videos Get Past The "Not A Bot" Check** - a YouTube tab video YouTube refuses with its bot check (common on a VPN) now goes on, when you click it, to the second resolver (InnerTubeX), which runs YouTube's own BotGuard check in a hidden Edge and asks with the token it gives, as the signed-in account where there is one. Only age-gated videos went that way before. Hovering a card does not start it. The retry as the account also now sends the visitor id youtube.com issues to the signed-in session (read from its page at most every half hour) instead of the anonymous session's; the mismatch is the likely reason that retry was answered "The page needs to be reloaded". A heavily flagged connection can still be refused. Not yet tried.
+- **Stacked Title Logos Are Centred** - a hero logo less than twice as wide as tall (Night of the Living Dead's four stacked lines) was a narrow block at the left next to the one-line logos. It is now centred over the genre line, at the same size as before. (Letting it grow upward was tried and dropped: it ran into the cast panel in TV Mode with Two rows and off the top of the screen in Adaptive.) It is drawn once its shape is known, so it no longer appears at one size and then changes, and its shape is remembered so the same title shows at once next time. Wide logos (Six Feet Under) are drawn as before. Not yet tried.
+- **One-Line Logos Preferred** - when TMDB has both a stacked logo and a one-line one in the same language (Night of the Living Dead has both), the one-line logo is picked, even if the stacked one has more votes. Language still comes first: a one-line logo in another language never replaces a stacked one in yours. Titles already cached keep their logo until the metadata cache refreshes (a day by default). Not yet tried.
 - **Auto Crop: Faster Back To 2.39 After An IMAX Scene** - a variable-aspect film is now checked every second instead of every three, and once a film shape (2.39, 1.90...) has held for five seconds it is remembered: when the film returns to it, two agreeing checks (about two seconds) zoom back in, instead of about nine seconds of letterbox. Shapes that are not a usual film ratio (often a scene that is dark at the edges) now need six checks over seven seconds before Auto Crop zooms into them, and nuvio.log marks them "unusual shape". Not yet tried: checks in TESTING-UMBRA.md under "Auto Crop sees IMAX scenes open up (Nov 26)".
-- **Fix: Auto Crop Missed IMAX Scenes Once Cropped** - the frames Auto Crop checks come out already cropped, so once a film's bars were trimmed it could no longer see an IMAX scene fill them, and stayed zoomed in until Fit and Auto Crop were toggled. The crop now leaves a thin strip of each bar inside it (zoomed off screen when the window is as wide as the picture); picture appearing in that strip zooms out at once and measures the new shape. A film found to open up this way keeps being checked even if its name doesn't say IMAX. Zooming out no longer flashes black bars on a 16:9 screen: the zoom used to drop before the uncropped frame reached the screen, so the still-cropped picture showed letterboxed for a moment; it now waits for it. Not yet tried: checks in TESTING-UMBRA.md under "Auto Crop sees IMAX scenes open up (Nov 26)".
+
+### Fixed
+
+- **Auto Crop Missed IMAX Scenes Once Cropped** - the frames Auto Crop checks come out already cropped, so once a film's bars were trimmed it could no longer see an IMAX scene fill them, and stayed zoomed in until Fit and Auto Crop were toggled. The crop now leaves a thin strip of each bar inside it (zoomed off screen when the window is as wide as the picture); picture appearing in that strip zooms out at once and measures the new shape. A film found to open up this way keeps being checked even if its name doesn't say IMAX. Zooming out no longer flashes black bars on a 16:9 screen: the zoom used to drop before the uncropped frame reached the screen, so the still-cropped picture showed letterboxed for a moment; it now waits for it. Not yet tried: checks in TESTING-UMBRA.md under "Auto Crop sees IMAX scenes open up (Nov 26)".
+
+## 1.17.1 - 2026-12-01
+
+### Added
+
+- **Library History** - the Library has a History row under your watchlist rows: the titles you watched, most recent first, each card saying the last episode and when ("S2 E5 · Yesterday · 21:40"). Its arrow opens all of them. It is built from the watched history Nuvio already keeps (your own plays, Nuvio Sync, and the history of the tracker that provides Continue Watching: Trakt, SIMKL or MDBList), so it sends no requests. It steps aside while the filter bar is in use. A show watched episode by episode with no art of its own gets its poster from metadata Nuvio already holds, or else its IMDb poster.
+- **Browsing Sounds** - Settings → Appearance → Navigation sounds plays short sounds for moving around, selecting and going back, with Off, Official and Custom files modes. Set the volume, limit them to keyboard and controller, preview each sound, or pick your own WAV, AIFF or AU file for each action. They mute during playback.
+- **Seven More Languages** - Japanese, Simplified and Traditional Chinese, Russian, Brazilian Portuguese, Dutch and Ukrainian, with every string translated (20 languages in all; right-to-left languages are left out).
+- **Page Background Everywhere** - Match background, Accent wash or Accent gradient now reaches Home, Discover, Library, Search, catalogs, Settings, Live TV, Music and the calendar, and you choose which Home display modes use it.
+- **Subtitle Format Badges** - the player's subtitle lists show ASS, PGS, VobSub and DVB badges.
+- **Usenet Preload** - each indexer can fetch releases ahead of time, and the Usenet engine starts up in advance.
+- **VRR In The Setup Wizard** - the Size step offers Steady frame pacing (VRR), with a note that it can make the interface smoother and stop flicker on G-Sync and FreeSync displays.
+
+### Changed
+
+- **Faster Playback Start** - playback opens directly at the resume point, more player options are set before the file loads, and RTX resume ordering is fixed.
+- **Instant Details Page** - the details page appears at once with the card's artwork, and artwork loads in parallel.
+- **Memory** - tighter limits for artwork and the TMDB/TVDB caches. The memory floor was restored after halved values caused three times as many full garbage collections.
+- **TMDB Card Data Kept On Disk** - kept between launches and shared by all accounts on the PC.
+- **Cloud Library On Demand** - the debrid cloud library is fetched when a library view first opens, not at launch.
+- **Usenet** - better filtering of other shows with the same name, correct year ranges for seasons that span years, a search by title when a search by ID only finds other shows, and fixes to how the engine starts and stops.
+- **Repository Renamed** - the project now lives at UmbraProjects/Nuvio-HTPC; the updater, licences page and phone remote links follow it.
+
+### Fixed
+
+- **Rebinding Escape** - Settings → Keyboard shortcuts → Dismiss, rebound to another key, now works everywhere Escape does: closing menus, dialogs, panels and the player, in the app and in the player's controls. Before, the new key was only honoured in a few places. Escape keeps working too.
+- **V2 Badge Packs With Any Addon** - Kingsize's V2 badge packs (such as colored_outline_badges_v2.json) read hidden markers that only their own AIOStreams formatters write, so with Torrentio, Comet or any other addon 171 of their 196 badges (resolution, quality, HDR, audio, channels, codec, language) never showed, in the source list or the player. Nuvio now supplies those markers from its own reading of the release when a stream has none. The numbered tiers (REMUX 1, BLU-RAY 3), SeaDex and subtitle badges still need the AIOStreams formatter.
+- **Player Badges From Addon Packs** - with Show in player on, the player also matches the badge pack against the playing stream's own name and description, as the stream list does, for whatever the decoder cannot tell (as upstream does).
+- **Latin American Spanish Audio** - with Latin American Spanish (or Brazilian Portuguese) as the preferred audio language, a release carrying both Spanish dubs no longer starts in European Spanish when its tracks are tagged only "Spanish" and just the track name says which is which, and a Latin American track picked by hand is kept when you come back to the episode.
+- **Custom Sound And Colour Pickers** - the custom navigation sound's Choose button and the Settings colour swatches did nothing in the release build; the sound picker now opens the Windows Open dialog and the colour picker opens as it should.
+- **Details Page Retry** - a failed load shows its error and Retry, and an older request can no longer replace the title on screen.
+- **Smaller Fixes** - debrid files with "&" in their names are matched; Home rows stay stable while loading; a guest session can't overwrite your synced data and the plugin repository list is only uploaded for signed-in accounts; JS plugins get the right content type for series; a reused player resets its seek mode and subtitle style for the next file; Show in Explorer works for paths with spaces or commas; Music search keeps its results in focus after Enter; language codes like zh-Hant and the old "in" for Indonesian are recognised.
 
 ## 1.17.0 - 2026-11-27
 

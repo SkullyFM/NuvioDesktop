@@ -533,6 +533,7 @@ let state = {
   activeSubtitleLabel: "",
   appFullscreenKeyCode: 122,
   voiceKeyCode: 0,
+  dismissKeyCode: 0,
   playerShortcutKeyCodes: {},
   uiScalePercent: 0,
   controlIconScalePercent: 0,
@@ -4640,7 +4641,26 @@ const appendTrackRow = (container, label, detail, selected, onSelect, closeAfter
   container.appendChild(row);
 };
 
-const appendSubtitleTrackRow = (container, label, detail, selected, onSelect) => {
+const subtitleFormatBadgeLabel = codec => {
+  switch (String(codec || "").trim().toLowerCase()) {
+    case "ass":
+    case "ssa":
+      return "ASS";
+    case "hdmv_pgs_subtitle":
+    case "pgssub":
+      return "PGS";
+    case "dvd_subtitle":
+    case "dvdsub":
+      return "VobSub";
+    case "dvb_subtitle":
+    case "dvbsub":
+      return "DVB";
+    default:
+      return "";
+  }
+};
+
+const appendSubtitleTrackRow = (container, label, detail, selected, onSelect, formatBadge = "") => {
   const row = document.createElement("button");
   row.type = "button";
   row.className = `track-row stream-row subtitle-track-row${selected ? " selected" : ""}`;
@@ -4650,11 +4670,20 @@ const appendSubtitleTrackRow = (container, label, detail, selected, onSelect) =>
   });
   const copy = document.createElement("span");
   copy.className = "track-copy";
+  const titleRow = document.createElement("span");
+  titleRow.className = "subtitle-title-row";
   const name = document.createElement("span");
   name.className = "stream-name";
   name.textContent = label;
   setTrackRowTooltipText(name, label);
-  copy.appendChild(name);
+  titleRow.appendChild(name);
+  if (formatBadge) {
+    const chip = document.createElement("span");
+    chip.className = "subtitle-format-chip";
+    chip.textContent = formatBadge;
+    titleRow.appendChild(chip);
+  }
+  copy.appendChild(titleRow);
   if (detail) {
     const metadata = document.createElement("span");
     metadata.className = "stream-addon subtitle-track-detail";
@@ -4714,6 +4743,7 @@ const renderSubtitleTrackList = () => {
         label: item.label || "",
         id: item.id || "",
         language: item.languageLabel || "",
+        formatBadge: item.formatBadge || "",
         selected: nativeSelectionByIndex.has(Number(item.index) || 0)
           ? nativeSelectionByIndex.get(Number(item.index) || 0)
           : Boolean(item.isSelected),
@@ -4730,12 +4760,14 @@ const renderSubtitleTrackList = () => {
   tracks.forEach(track => {
     const label = track.label || track.language || hudFormat("player_hud_subtitle_1_s", "Subtitle %1$s", Number(track.index || 0) + 1);
     const detail = [track.language, track.id ? `ID: ${track.id}` : ""].filter(Boolean).join(" · ");
+    const formatBadge = track.formatBadge || subtitleFormatBadgeLabel(track.codec);
     appendSubtitleTrackRow(
       subtitleTrackList,
       label,
       detail,
       Boolean(track.selected),
       () => send("selectBuiltInSubtitleTrack", Number(track.index) || 0),
+      formatBadge,
     );
   });
 };
@@ -4756,6 +4788,7 @@ const renderAddonSubtitleList = () => {
       item.display,
       item.languageLabel,
       item.addonName,
+      item.formatBadge || "",
       Boolean(item.isSelected),
       Boolean(item.isDownloading),
       Boolean(item.isAutoSynced),
@@ -4814,11 +4847,20 @@ const renderAddonSubtitleList = () => {
     });
     const copy = document.createElement("span");
     copy.className = "track-copy";
+    const titleRow = document.createElement("span");
+    titleRow.className = "subtitle-title-row";
     const name = document.createElement("span");
     name.className = "stream-name";
     name.textContent = label;
     setTrackRowTooltipText(name, label);
-    copy.appendChild(name);
+    titleRow.appendChild(name);
+    if (item.formatBadge) {
+      const chip = document.createElement("span");
+      chip.className = "subtitle-format-chip";
+      chip.textContent = item.formatBadge;
+      titleRow.appendChild(chip);
+    }
+    copy.appendChild(titleRow);
     if (secondary) {
       const detail = document.createElement("span");
       detail.className = "stream-addon";
@@ -7560,6 +7602,24 @@ const awtKeyCodeForEvent = event =>
   Object.prototype.hasOwnProperty.call(JS_TO_AWT_KEYCODE, event.keyCode)
     ? JS_TO_AWT_KEYCODE[event.keyCode]
     : event.keyCode;
+
+// Settings > Keyboard shortcuts > Dismiss, rebound away from Escape: that key is turned into Escape before any
+// handler here sees it, as the app's window does (DismissKeyRemap.kt), so every panel, menu and the player itself
+// answers to it. Escape keeps working. Kotlin sends 0 when it is Escape or a player shortcut owns the key.
+// Window capture runs before every document listener; not in a text box, where the key types.
+const dismissRemapEvent = (event, type) => {
+  const dismissKey = Math.max(0, Number(state.dismissKeyCode) || 0);
+  if (!event.isTrusted || dismissKey <= 0 || dismissKey === 27) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (awtKeyCodeForEvent(event) !== dismissKey || isTextEntryTarget(event.target)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  (event.target || document).dispatchEvent(new KeyboardEvent(type, {
+    key: "Escape", code: "Escape", keyCode: 27, which: 27, repeat: event.repeat, bubbles: true, cancelable: true,
+  }));
+};
+window.addEventListener("keydown", event => dismissRemapEvent(event, "keydown"), true);
+window.addEventListener("keyup", event => dismissRemapEvent(event, "keyup"), true);
 
 const shortcutCommandForEvent = event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return "";
