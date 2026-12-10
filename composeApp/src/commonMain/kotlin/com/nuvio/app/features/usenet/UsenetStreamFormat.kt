@@ -28,7 +28,15 @@ internal object UsenetStreamFormat {
     private const val TITLE_LIMIT = 25
 
     /** What the row is a release of; the title and year come from the metadata, not the release name. */
-    data class Subject(val title: String? = null, val year: Int? = null, val series: Boolean = false)
+    data class Subject(
+        val title: String? = null,
+        val year: Int? = null,
+        val series: Boolean = false,
+        /** Only for the custom templates: the bitrate, and the metadata fields. */
+        val runtimeMinutes: Int? = null,
+        val season: Int? = null,
+        val episode: Int? = null,
+    )
 
     /** Fills [stream]'s name and description; [stream] must already carry the filename and size. */
     fun format(
@@ -107,6 +115,30 @@ internal object UsenetStreamFormat {
         val detail = if (subject.series) seasonEpisode(releaseName) else subject.year?.toString()
         if (title == null && detail == null) return null
         return (if (kept) KEPT else FRESH) + listOfNotNull(title, detail).joinToString(" | ")
+    }
+
+    /** Takes the place of the source's emoji on a release that is known not to open. */
+    const val DEAD = "❌"
+
+    private val HEADER_EMOJI = listOf("📀", "💿", "🌐", "🕸️", "❔", "📼")
+
+    /**
+     * [stream] with ❌ in place of its source emoji when it is a Usenet release already known not to
+     * open ([UsenetEngine.hasFailed]: its articles are gone, it holds nothing, or every upload of it
+     * failed). Picking it still tries it.
+     */
+    fun markDead(stream: StreamItem): StreamItem {
+        if (!stream.needsUsenetPreparation || !UsenetEngine.hasFailed(stream)) return stream
+        return stream.copy(name = deadName(stream.name))
+    }
+
+    /** "🌐 2160p" becomes "❌ 2160p"; a name without one of the header emojis gets ❌ in front. */
+    fun deadName(name: String?): String {
+        val text = name?.trim().orEmpty()
+        if (text.startsWith(DEAD)) return text
+        val emoji = HEADER_EMOJI.firstOrNull { text.startsWith(it) }
+        val rest = if (emoji != null) text.removePrefix(emoji).trimStart() else text
+        return if (rest.isEmpty()) DEAD else "$DEAD $rest"
     }
 
     const val FRESH = "⚡"

@@ -228,7 +228,10 @@ internal actual object DownloadsPlatformDownloader {
             rangeStart = if (attemptedRangeRequest) resumeFromBytes else null,
         )
 
-        if (attemptedRangeRequest && response.code == 416) {
+        // A 206 that starts at another byte than the one asked for would be appended in the wrong place.
+        if (attemptedRangeRequest &&
+            (response.code == 416 || !resumesAt(response.code, response.header("Content-Range"), resumeFromBytes))
+        ) {
             response.close()
             tempFile.delete()
             resumeFromBytes = 0L
@@ -238,6 +241,9 @@ internal actual object DownloadsPlatformDownloader {
 
         return response.use { currentResponse ->
             validateSuccessfulResponse(currentResponse)
+            if (!attemptedRangeRequest && (contentRangeStart(currentResponse.header("Content-Range")) ?: 0L) != 0L) {
+                throw IOException("The server sent the file from the middle")
+            }
 
             val isPartialResume = attemptedRangeRequest &&
                 currentResponse.code == 206 &&
@@ -676,6 +682,16 @@ internal fun planDownloadSegments(
     }
 }
 
+/** Whether a ranged request's answer can be used from [resumeFromBytes]: a 206 must say it starts there. */
+internal fun resumesAt(statusCode: Int, contentRangeHeader: String?, resumeFromBytes: Long): Boolean =
+    statusCode != 206 || contentRangeStart(contentRangeHeader) == resumeFromBytes
+
+/** The first byte a Content-Range names, also where its total is unknown ("bytes 100-199/" and a star). */
+private fun contentRangeStart(headerValue: String?): Long? =
+    headerValue?.let { CONTENT_RANGE_START.find(it) }?.groupValues?.get(1)?.toLongOrNull()
+
+private val CONTENT_RANGE_START = Regex("""^\s*bytes\s+(\d+)-""", RegexOption.IGNORE_CASE)
+
 internal fun parseContentRange(headerValue: String?): DownloadContentRange? {
     val value = headerValue?.trim().orEmpty()
     if (!value.startsWith("bytes ", ignoreCase = true)) return null
@@ -923,6 +939,8 @@ internal fun File.hasRecognizedVideoSignature(): Boolean {
     val header = ByteArray(1024)
     val count = FileInputStream(this).use { it.read(header) }
     if (count < 4) return false
+    // An exe whose bytes 4-7 read "free" or "ftyp" would otherwise pass as an MP4.
+    if (header.copyOf(count).hasExecutableFileSignature()) return false
 
     fun matches(offset: Int, vararg bytes: Int): Boolean =
         offset >= 0 &&

@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioModalDialog
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.iptv.IptvAddonCatalogChoice
+import com.nuvio.app.features.iptv.IptvAddonClient
+import com.nuvio.app.features.iptv.IptvAddonUrls
 import com.nuvio.app.features.iptv.IptvBrakeRules
 import com.nuvio.app.features.iptv.IptvWeedRules
 import com.nuvio.app.features.iptv.IptvDecide
@@ -53,6 +57,9 @@ import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.action_delete
 import nuvio.composeapp.generated.resources.action_save
 import nuvio.composeapp.generated.resources.iptv_playlist_delete_confirm
+import nuvio.composeapp.generated.resources.iptv_hidden_description
+import nuvio.composeapp.generated.resources.iptv_hidden_summary
+import nuvio.composeapp.generated.resources.iptv_hidden_title
 import nuvio.composeapp.generated.resources.iptv_playlist_dialog_add_title
 import nuvio.composeapp.generated.resources.iptv_playlist_dialog_edit_title
 import nuvio.composeapp.generated.resources.iptv_playlist_device_id
@@ -62,6 +69,7 @@ import nuvio.composeapp.generated.resources.iptv_playlist_epg_url_description
 import nuvio.composeapp.generated.resources.iptv_playlist_identity_description
 import nuvio.composeapp.generated.resources.iptv_playlist_mac
 import nuvio.composeapp.generated.resources.iptv_playlist_mac_description
+import nuvio.composeapp.generated.resources.iptv_playlist_missing_addon
 import nuvio.composeapp.generated.resources.iptv_playlist_missing_fields
 import nuvio.composeapp.generated.resources.iptv_playlist_missing_stalker
 import nuvio.composeapp.generated.resources.iptv_playlist_missing_url
@@ -80,6 +88,12 @@ import nuvio.composeapp.generated.resources.iptv_playlist_summary_not_loaded
 import nuvio.composeapp.generated.resources.iptv_playlist_test
 import nuvio.composeapp.generated.resources.iptv_playlist_testing
 import nuvio.composeapp.generated.resources.iptv_playlist_type
+import nuvio.composeapp.generated.resources.iptv_playlist_addon_catalog
+import nuvio.composeapp.generated.resources.iptv_playlist_addon_catalog_description
+import nuvio.composeapp.generated.resources.iptv_playlist_addon_all_lists
+import nuvio.composeapp.generated.resources.iptv_playlist_addon_empty
+import nuvio.composeapp.generated.resources.iptv_playlist_addon_missing
+import nuvio.composeapp.generated.resources.iptv_playlist_type_addon
 import nuvio.composeapp.generated.resources.iptv_playlist_type_m3u
 import nuvio.composeapp.generated.resources.iptv_playlist_type_stalker
 import nuvio.composeapp.generated.resources.iptv_playlist_type_xtream
@@ -88,11 +102,48 @@ import nuvio.composeapp.generated.resources.iptv_playlist_url_description
 import nuvio.composeapp.generated.resources.iptv_playlist_username
 import nuvio.composeapp.generated.resources.iptv_settings_add_playlist
 import nuvio.composeapp.generated.resources.iptv_settings_add_playlist_description
+import nuvio.composeapp.generated.resources.iptv_settings_ask_ai
+import nuvio.composeapp.generated.resources.iptv_settings_ask_ai_description
+import nuvio.composeapp.generated.resources.iptv_settings_brakes
+import nuvio.composeapp.generated.resources.iptv_settings_brakes_description
+import nuvio.composeapp.generated.resources.iptv_settings_bring_back
+import nuvio.composeapp.generated.resources.iptv_settings_bring_back_description
+import nuvio.composeapp.generated.resources.iptv_settings_decide
+import nuvio.composeapp.generated.resources.iptv_settings_decide_description
+import nuvio.composeapp.generated.resources.iptv_settings_departure
+import nuvio.composeapp.generated.resources.iptv_settings_departure_description
+import nuvio.composeapp.generated.resources.iptv_settings_door_preview
+import nuvio.composeapp.generated.resources.iptv_settings_door_preview_description
+import nuvio.composeapp.generated.resources.iptv_settings_evening
+import nuvio.composeapp.generated.resources.iptv_settings_evening_description
+import nuvio.composeapp.generated.resources.iptv_settings_forget_watched
+import nuvio.composeapp.generated.resources.iptv_settings_forget_watched_description
+import nuvio.composeapp.generated.resources.iptv_settings_home_country
+import nuvio.composeapp.generated.resources.iptv_settings_home_country_description
+import nuvio.composeapp.generated.resources.iptv_settings_home_country_from_triage
+import nuvio.composeapp.generated.resources.iptv_settings_lineup
+import nuvio.composeapp.generated.resources.iptv_settings_lineup_description
+import nuvio.composeapp.generated.resources.iptv_settings_live_subtitle_words
+import nuvio.composeapp.generated.resources.iptv_settings_live_subtitle_words_description
+import nuvio.composeapp.generated.resources.iptv_settings_live_subtitles
+import nuvio.composeapp.generated.resources.iptv_settings_live_subtitles_description
+import nuvio.composeapp.generated.resources.iptv_settings_on_demand
+import nuvio.composeapp.generated.resources.iptv_settings_on_demand_description
+import nuvio.composeapp.generated.resources.iptv_settings_section_general
+import nuvio.composeapp.generated.resources.iptv_settings_show_in_navigation
+import nuvio.composeapp.generated.resources.iptv_settings_show_in_navigation_description
+import nuvio.composeapp.generated.resources.iptv_settings_weed
+import nuvio.composeapp.generated.resources.iptv_settings_weed_description
+import nuvio.composeapp.generated.resources.iptv_week_line
 import nuvio.composeapp.generated.resources.iptv_settings_format_auto
 import nuvio.composeapp.generated.resources.iptv_settings_format_hls
 import nuvio.composeapp.generated.resources.iptv_settings_format_ts
 import nuvio.composeapp.generated.resources.iptv_settings_intro
 import nuvio.composeapp.generated.resources.iptv_settings_preferred_format
+import nuvio.composeapp.generated.resources.iptv_settings_direct_hls
+import nuvio.composeapp.generated.resources.iptv_settings_direct_hls_description
+import nuvio.composeapp.generated.resources.iptv_settings_other_playlists
+import nuvio.composeapp.generated.resources.iptv_settings_other_playlists_description
 import nuvio.composeapp.generated.resources.iptv_settings_rewind
 import nuvio.composeapp.generated.resources.iptv_settings_rewind_description
 import nuvio.composeapp.generated.resources.iptv_settings_rewind_minutes
@@ -137,66 +188,32 @@ internal fun LazyListScope.iptvSettingsContent(
 ) {
     item {
         val settings = rememberIptvSettings()
-        SettingsSection(title = "General", isTablet = isTablet) {
+        SettingsSection(title = stringResource(Res.string.iptv_settings_section_general), isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
                 SettingsSwitchRow(
-                    title = "Show in navigation",
-                    description = "A Live TV button in the sidebar and top bar. Its place can be changed under " +
-                        "Appearance > Navigation order.",
+                    title = stringResource(Res.string.iptv_settings_show_in_navigation),
+                    description = stringResource(Res.string.iptv_settings_show_in_navigation_description),
                     checked = settings.tabShown,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-in-navigation")),
                     onCheckedChange = IptvRepository::setTabEnabled,
                 )
-                // fork:live-tv-on-now
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = "On Now",
-                    description = "Live TV opens on what is on: live sport with the score (from Live scores below), " +
-                        "films with how far in they are, and the channels you usually watch at this hour. Copies of " +
-                        "one channel (FHD, HD, SD, backup) become one row that moves to the next copy when one fails, " +
-                        "and a programme can be started from its beginning where the provider keeps catch-up.",
-                    checked = settings.onNow,
-                    isTablet = isTablet,
-                    modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-on-now")),
-                    onCheckedChange = IptvRepository::setOnNow,
-                )
                 // fork:live-tv-decide
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Decide for me",
-                    description = "Needs On Now. Four short views that offer little and end: Three things (a safe one, one " +
-                        "starting soon, a wildcard, and one reshuffle a night), I have N minutes (only what fits, 15 to 90), " +
-                        "Earlier today (what your provider kept, ready to play from the start) and Following (programmes and " +
-                        "teams you follow, found on whichever channel has them).",
+                    title = stringResource(Res.string.iptv_settings_decide),
+                    description = stringResource(Res.string.iptv_settings_decide_description),
                     checked = settings.decide,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-decide")),
                     onCheckedChange = IptvRepository::setDecide,
                 )
-                // fork:live-tv-stage
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = "Stage",
-                    description = "Live TV opens on the front door: one pick (OK plays it), your favourite channels and the " +
-                        "scores of the teams you follow. Behind it, full-screen stages, one decision each: Three things, Starting soon, " +
-                        "I have N minutes, Tonight's running order, Earlier today, Following, Just ask and Your 40. " +
-                        "Left and right on the strip at the top change stage; All channels opens the classic list. " +
-                        "The picks learn from what you watch to the end, put new episodes above repeats and prefer " +
-                        "programmes with a picture and a description.",
-                    checked = settings.stage,
-                    isTablet = isTablet,
-                    modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-stage")),
-                    onCheckedChange = IptvRepository::setStage,
-                )
                 // fork:live-tv-polish - the home country for the picks.
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsChoiceRow(
-                    title = "Home country",
-                    description = "The picks (the front door, Three things, For you now and the other views) put this country's " +
-                        "channels first and push other countries' news down, so the news you see is yours. " +
-                        "From the triage: uses the triage's country when it kept only one.",
-                    options = listOf(SettingsChoiceOption<String?>(null, "From the triage")) +
+                    title = stringResource(Res.string.iptv_settings_home_country),
+                    description = stringResource(Res.string.iptv_settings_home_country_description),
+                    options = listOf(SettingsChoiceOption<String?>(null, stringResource(Res.string.iptv_settings_home_country_from_triage))) +
                         com.nuvio.app.features.iptv.IptvRegions.HOME_CHOICES.map { SettingsChoiceOption<String?>(it, com.nuvio.app.features.iptv.IptvRegions.countryName(it)) },
                     selectedValue = settings.homeRegion,
                     isTablet = isTablet,
@@ -206,9 +223,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-front-door
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Front door picture",
-                    description = "The front door's pick plays its channel, muted, instead of the programme's art, " +
-                        "only while nothing else is playing. It uses a connection to your provider while it shows. Off: the art only.",
+                    title = stringResource(Res.string.iptv_settings_door_preview),
+                    description = stringResource(Res.string.iptv_settings_door_preview_description),
                     checked = settings.doorPreview,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-door-preview")),
@@ -217,12 +233,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-on-demand
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "From the start, on demand",
-                    description = "On the stages, On Now and the channel list (Your 40 and the guide too): picking a film or episode " +
-                        "that started a few minutes ago asks first: join live, or " +
-                        "play it from the beginning through your add-ons (your TorBox cache and the like), found by its title " +
-                        "on TMDB. Episodes need the guide's series and episode numbers; without them the series' page opens to " +
-                        "pick one. News, sport and anything marked Live are always joined live.",
+                    title = stringResource(Res.string.iptv_settings_on_demand),
+                    description = stringResource(Res.string.iptv_settings_on_demand_description),
                     checked = settings.onDemand,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-on-demand")),
@@ -231,12 +243,11 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-weed
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Overnight weeding",
-                    description = "Between 02:00 and 05:00, while nothing is playing, opens the channels of Your 40 and the ones " +
-                        "you watched lately, one at a time and for a few seconds (at most 60 a night; not on portals). A channel " +
-                        "that fails three nights in a row leaves Your 40 and the wall; one good night keeps it. " +
-                        "\"Bring back channels thrown out\" returns them. " +
-                        "Now marked dead: ${settings.weeds.values.sumOf { IptvWeedRules.dead(it).size }}.",
+                    title = stringResource(Res.string.iptv_settings_weed),
+                    description = stringResource(
+                        Res.string.iptv_settings_weed_description,
+                        settings.weeds.values.sumOf { IptvWeedRules.dead(it).size },
+                    ),
                     checked = settings.weed,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-weed")),
@@ -245,11 +256,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-evening
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Running order and Just ask",
-                    description = "Needs On Now. Tonight's running order: one proposed evening from your lineup (or usual channels), " +
-                        "ending before the bedtime set under What to watch; approve it once and Nuvio changes channel at each " +
-                        "start, any key takes over, nothing starts after the last. Just ask: type a line in the search box " +
-                        "(\"something funny, half an hour\") and get one answer, with Not that for the next.",
+                    title = stringResource(Res.string.iptv_settings_evening),
+                    description = stringResource(Res.string.iptv_settings_evening_description),
                     checked = settings.evening,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-evening")),
@@ -259,11 +267,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 var askConsentFor by remember { mutableStateOf<AiConsentTarget?>(null) }
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Let the AI answer Just ask",
-                    description = "Just ask sends your question, the time, and the titles, channels and descriptions of what is on " +
-                        "now or within the hour (60 at most) to the AI under Settings > Discover, with your key; it picks up " +
-                        "to three and says why. Without a key, or when it fails, the rules answer as before. At most 40 " +
-                        "questions a day.",
+                    title = stringResource(Res.string.iptv_settings_ask_ai),
+                    description = stringResource(Res.string.iptv_settings_ask_ai_description),
                     checked = settings.askAi,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-ask-ai")),
@@ -280,10 +285,13 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-brakes
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Brakes",
-                    description = "Three gentle stops. Five channel changes in two minutes offers to stop (once a night). " +
-                        "After a programme you stayed with, \"Stop here\" comes first. And an honest week: " +
-                        (IptvBrakeRules.weekLine(IptvBrakeRules.week(settings.tally, IptvDecide.nightOf(System.currentTimeMillis()))) + "."),
+                    title = stringResource(Res.string.iptv_settings_brakes),
+                    description = IptvBrakeRules.week(settings.tally, IptvDecide.nightOf(System.currentTimeMillis())).let { week ->
+                        stringResource(
+                            Res.string.iptv_settings_brakes_description,
+                            stringResource(Res.string.iptv_week_line, IptvBrakeRules.hoursText(week.minutes), week.changes, week.finished),
+                        )
+                    },
                     checked = settings.brakes,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-brakes")),
@@ -292,12 +300,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-subtitles
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Subtitles for films on live channels",
-                    description = "When a film or an episode is on, Nuvio finds it on TMDB and asks your subtitle add-ons " +
-                        "(Subsense and the like) for it, as for TorBox; pick one in the player's subtitles. It is placed from " +
-                        "the guide's start time at once, then matched to the speech in what has already played (from the " +
-                        "rewind buffer, no second connection), at the film's speed or sped up to 25 frames, and checked again " +
-                        "every few minutes for ad breaks. A new programme takes the subtitle off. Not for news, sport or recordings.",
+                    title = stringResource(Res.string.iptv_settings_live_subtitles),
+                    description = stringResource(Res.string.iptv_settings_live_subtitles_description),
                     checked = settings.liveSubtitles,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-live-subtitles")),
@@ -305,11 +309,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Match live subtitles by their words",
-                    description = "Needs the setting above and a speech model downloaded in Settings > Voice control (voice " +
-                        "control itself can stay off). Nuvio listens to what has already played, writes down the words and " +
-                        "finds them in the subtitle, so it is in time within a minute, songs do not confuse it, and an ad " +
-                        "break is caught by the words that follow. English subtitles only; uses some CPU while it listens.",
+                    title = stringResource(Res.string.iptv_settings_live_subtitle_words),
+                    description = stringResource(Res.string.iptv_settings_live_subtitle_words_description),
                     checked = settings.liveSubtitleWords,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-live-subtitle-words")),
@@ -319,10 +320,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-departure
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Starting soon",
-                    description = "Needs On Now. Adds a departure board to Live TV: only programmes that have not started, " +
-                        "leaving within 15, 30 and 60 minutes, with a countdown (on the channels of Your 40 when that is on). " +
-                        "Open one to be reminded when it starts, or to have Nuvio switch to the channel by itself.",
+                    title = stringResource(Res.string.iptv_settings_departure),
+                    description = stringResource(Res.string.iptv_settings_departure_description),
                     checked = settings.departure,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-departure")),
@@ -331,11 +330,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 // fork:live-tv-lineup
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Your 40",
-                    description = "Live TV opens on a numbered lineup of about forty channels, like a television: what you " +
-                        "watch most, then what the triage kept. The numbers stay where they are until you move a channel " +
-                        "(the ... beside its star); typed numbers in the player and channel up and down follow the lineup. " +
-                        "\"Never again\" in the same menu hides a channel from the lineup and the lists for good.",
+                    title = stringResource(Res.string.iptv_settings_lineup),
+                    description = stringResource(Res.string.iptv_settings_lineup_description),
                     checked = settings.lineupOn,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-lineup")),
@@ -345,8 +341,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 if (settings.titles.isNotEmpty()) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = "Forget what I watched",
-                        description = "Clears the ${settings.titles.size} programmes the Stage's picks learned from. Channels you usually watch are kept.",
+                        title = stringResource(Res.string.iptv_settings_forget_watched),
+                        description = stringResource(Res.string.iptv_settings_forget_watched_description, settings.titles.size),
                         isTablet = isTablet,
                         onClick = IptvRepository::forgetWatched,
                     )
@@ -354,8 +350,8 @@ internal fun LazyListScope.iptvSettingsContent(
                 if (settings.never.values.any { it.isNotEmpty() }) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = "Bring back channels thrown out",
-                        description = "Shows every channel you chose Never again for. They are not added to Your 40 again.",
+                        title = stringResource(Res.string.iptv_settings_bring_back),
+                        description = stringResource(Res.string.iptv_settings_bring_back_description),
                         isTablet = isTablet,
                         onClick = IptvRepository::bringBackAll,
                     )
@@ -441,6 +437,24 @@ internal fun LazyListScope.iptvSettingsContent(
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-rewind")),
                     onSelected = IptvRepository::setRewindMinutes,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.iptv_settings_direct_hls),
+                    description = stringResource(Res.string.iptv_settings_direct_hls_description),
+                    checked = settings.directHls,
+                    isTablet = isTablet,
+                    modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-direct-hls")),
+                    onCheckedChange = IptvRepository::setDirectHls,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.iptv_settings_other_playlists),
+                    description = stringResource(Res.string.iptv_settings_other_playlists_description),
+                    checked = settings.tryOtherPlaylists,
+                    isTablet = isTablet,
+                    modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("iptv-other-playlists")),
+                    onCheckedChange = IptvRepository::setTryOtherPlaylists,
                 )
             }
         }
@@ -541,6 +555,7 @@ private fun rememberIptvSettings(): IptvSettings {
 private fun IptvPlaylistsSection(isTablet: Boolean, settings: IptvSettings) {
     // null = closed; a playlist with a blank id = adding.
     var editing by remember { mutableStateOf<IptvPlaylist?>(null) }
+    var hiding by remember { mutableStateOf(false) }
 
     SettingsSection(
         title = stringResource(Res.string.iptv_settings_section_playlists),
@@ -562,6 +577,20 @@ private fun IptvPlaylistsSection(isTablet: Boolean, settings: IptvSettings) {
                 IptvPlaylistRow(playlist = playlist, isTablet = isTablet, onClick = { editing = playlist })
                 SettingsGroupDivider(isTablet = isTablet)
             }
+            // fork:live-tv-hide
+            if (settings.playlists.isNotEmpty()) {
+                val hiddenGroups = settings.hidden.values.sumOf { it.groups.size }
+                val hiddenChannels = settings.hidden.values.sumOf { it.channels.size }
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.iptv_hidden_title),
+                    description = stringResource(Res.string.iptv_hidden_description) +
+                        if (hiddenGroups + hiddenChannels > 0) " " + stringResource(Res.string.iptv_hidden_summary, hiddenGroups, hiddenChannels) else "",
+                    isTablet = isTablet,
+                    modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("x-iptv-hidden")),
+                    onClick = { hiding = true },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+            }
             SettingsNavigationRow(
                 title = stringResource(Res.string.iptv_settings_add_playlist),
                 description = stringResource(Res.string.iptv_settings_add_playlist_description),
@@ -570,6 +599,8 @@ private fun IptvPlaylistsSection(isTablet: Boolean, settings: IptvSettings) {
             )
         }
     }
+
+    if (hiding) IptvHiddenDialog(settings = settings, isTablet = isTablet, onDismiss = { hiding = false })
 
     editing?.let { playlist ->
         IptvPlaylistDialog(
@@ -606,10 +637,11 @@ private fun playlistTypeLabel(type: IptvPlaylistType): String = when (type) {
     IptvPlaylistType.Xtream -> stringResource(Res.string.iptv_playlist_type_xtream)
     IptvPlaylistType.M3u -> stringResource(Res.string.iptv_playlist_type_m3u)
     IptvPlaylistType.Stalker -> stringResource(Res.string.iptv_playlist_type_stalker)
+    IptvPlaylistType.Addon -> stringResource(Res.string.iptv_playlist_type_addon)
 }
 
 private fun playlistHost(playlist: IptvPlaylist): String? {
-    val raw = (if (playlist.type == IptvPlaylistType.M3u) playlist.url else playlist.server)?.trim() ?: return null
+    val raw = (if (playlist.type == IptvPlaylistType.M3u || playlist.type == IptvPlaylistType.Addon) playlist.url else playlist.server)?.trim() ?: return null
     val withScheme = if ("://" in raw) raw else "http://$raw"
     return runCatching { URI(withScheme).host }.getOrNull()?.takeIf { it.isNotBlank() }
 }
@@ -642,29 +674,53 @@ private fun IptvPlaylistDialog(
     var deviceId by remember { mutableStateOf(initial.deviceId.orEmpty()) }
     var deviceId2 by remember { mutableStateOf(initial.deviceId2.orEmpty()) }
     var signature by remember { mutableStateOf(initial.signature.orEmpty()) }
+    var addonType by remember { mutableStateOf(initial.addonType.orEmpty()) }
+    var addonCatalog by remember { mutableStateOf(initial.addonCatalog.orEmpty()) }
+    // Normally loaded at start-up already; a no-op then.
+    LaunchedEffect(Unit) { AddonRepository.initialize() }
+    val addonsState by AddonRepository.uiState.collectAsStateWithLifecycle()
+    val addonChoices = remember(addonsState.addons) { IptvAddonClient.pickerChoices(addonsState.addons) }
     var status by remember { mutableStateOf<IptvDialogStatus?>(null) }
     var confirmingDelete by remember { mutableStateOf(false) }
+
+    fun pickAddonList(choice: IptvAddonCatalogChoice) {
+        // The name follows the pick until the user types one of their own.
+        val autoName = name.isBlank() || addonChoices.any { it.listName == name }
+        url = choice.addon.manifestUrl
+        addonType = choice.storedType
+        addonCatalog = choice.storedCatalog
+        if (autoName) name = choice.listName
+        status = null
+    }
+
+    // A new add-on playlist starts on the first list offered, so the picker never shows an empty choice.
+    LaunchedEffect(type, addonChoices) {
+        if (type == IptvPlaylistType.Addon && addonCatalog.isBlank()) addonChoices.firstOrNull()?.let(::pickAddonList)
+    }
 
     fun draft() = IptvPlaylist(
         id = initial.id,
         type = type,
         name = name,
         // Only the fields of the chosen type are kept, so switching type leaves nothing stale behind.
-        server = server.takeIf { type != IptvPlaylistType.M3u },
-        username = username.takeIf { type != IptvPlaylistType.M3u },
+        server = server.takeIf { type == IptvPlaylistType.Xtream || type == IptvPlaylistType.Stalker },
+        username = username.takeIf { type == IptvPlaylistType.Xtream || type == IptvPlaylistType.Stalker },
         password = password.takeIf { type == IptvPlaylistType.Xtream },
-        url = url.takeIf { type == IptvPlaylistType.M3u },
+        url = url.takeIf { type == IptvPlaylistType.M3u || type == IptvPlaylistType.Addon },
         epgUrl = epgUrl,
         serial = serial.takeIf { type == IptvPlaylistType.Stalker },
         deviceId = deviceId.takeIf { type == IptvPlaylistType.Stalker },
         deviceId2 = deviceId2.takeIf { type == IptvPlaylistType.Stalker },
         signature = signature.takeIf { type == IptvPlaylistType.Stalker },
+        addonType = addonType.takeIf { type == IptvPlaylistType.Addon },
+        addonCatalog = addonCatalog.takeIf { type == IptvPlaylistType.Addon },
     )
 
     fun complete(): Boolean = when (type) {
         IptvPlaylistType.Xtream -> server.isNotBlank() && username.isNotBlank() && password.isNotEmpty()
         IptvPlaylistType.M3u -> url.isNotBlank()
         IptvPlaylistType.Stalker -> server.isNotBlank() && StalkerIdentity.normalizeMac(username) != null
+        IptvPlaylistType.Addon -> url.isNotBlank() && addonType.isNotBlank() && addonCatalog.isNotBlank()
     }
 
     val testing = status == IptvDialogStatus.Testing
@@ -764,6 +820,7 @@ private fun IptvPlaylistDialog(
                         SettingsChoiceOption(IptvPlaylistType.Xtream, stringResource(Res.string.iptv_playlist_type_xtream)),
                         SettingsChoiceOption(IptvPlaylistType.M3u, stringResource(Res.string.iptv_playlist_type_m3u)),
                         SettingsChoiceOption(IptvPlaylistType.Stalker, stringResource(Res.string.iptv_playlist_type_stalker)),
+                        SettingsChoiceOption(IptvPlaylistType.Addon, stringResource(Res.string.iptv_playlist_type_addon)),
                     ),
                     selectedValue = type,
                     enabled = true,
@@ -865,6 +922,43 @@ private fun IptvPlaylistDialog(
                         onValueChange = { signature = it; status = null },
                     )
                 }
+                IptvPlaylistType.Addon -> {
+                    val selectedKey = IptvAddonUrls.choiceKey(url, addonType, addonCatalog)
+                    // A saved playlist whose add-on is now off or uninstalled keeps its list as a choice of its own,
+                    // so editing it neither blanks the picker nor quietly moves it to another add-on.
+                    val missing = addonCatalog.isNotBlank() && addonChoices.none { it.key == selectedKey }
+                    val allListsLabel = stringResource(Res.string.iptv_playlist_addon_all_lists)
+                    val options = addonChoices.map { choice ->
+                        val label = if (choice.allLists) allListsLabel else choice.listName
+                        SettingsChoiceOption(choice.key, "$label (${choice.addonName})")
+                    } + if (missing) {
+                        val stored = if (addonCatalog == IptvAddonUrls.ALL_LISTS) allListsLabel else addonCatalog
+                        listOf(SettingsChoiceOption(selectedKey, stringResource(Res.string.iptv_playlist_addon_missing, stored)))
+                    } else {
+                        emptyList()
+                    }
+                    if (addonChoices.isEmpty()) {
+                        SettingsSubtext(
+                            text = stringResource(Res.string.iptv_playlist_addon_empty),
+                            isTablet = isTablet,
+                            modifier = Modifier.padding(horizontal = if (isTablet) 20.dp else 16.dp, vertical = 8.dp),
+                        )
+                    }
+                    if (options.isNotEmpty()) {
+                        // Always the dropdown: SettingsChoiceRow turns two options into a half-width segmented
+                        // control, too narrow for "Live Channels (Pengu Play)".
+                        SettingsDropdownChoiceRow(
+                            title = stringResource(Res.string.iptv_playlist_addon_catalog),
+                            description = stringResource(Res.string.iptv_playlist_addon_catalog_description),
+                            options = options,
+                            selectedValue = selectedKey,
+                            isTablet = isTablet,
+                            onSelected = { key ->
+                                addonChoices.firstOrNull { it.key == key }?.let(::pickAddonList)
+                            },
+                        )
+                    }
+                }
             }
             SettingsTextRow(
                 title = stringResource(Res.string.iptv_playlist_epg_url),
@@ -882,6 +976,7 @@ private fun IptvPlaylistDialog(
                             IptvPlaylistType.Xtream -> Res.string.iptv_playlist_missing_fields
                             IptvPlaylistType.M3u -> Res.string.iptv_playlist_missing_url
                             IptvPlaylistType.Stalker -> Res.string.iptv_playlist_missing_stalker
+                            IptvPlaylistType.Addon -> Res.string.iptv_playlist_missing_addon
                         },
                     ) to true
                     is IptvDialogStatus.Failed -> iptvErrorText(current.error) to true

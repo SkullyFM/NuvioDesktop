@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.iptv.IptvChannel
+import com.nuvio.app.features.iptv.IptvChannelMerge
 import com.nuvio.app.features.iptv.IptvEpgRepository
 import com.nuvio.app.features.iptv.IptvChannelNow
 import com.nuvio.app.features.iptv.IptvMergedChannel
@@ -26,6 +27,7 @@ import com.nuvio.app.features.iptv.IptvReminderEngine
 import com.nuvio.app.features.iptv.IptvStage
 import com.nuvio.app.features.iptv.IptvStageNav
 import com.nuvio.app.features.iptv.IptvPlaybackSession
+import com.nuvio.app.features.iptv.IptvLinkFailure
 import com.nuvio.app.features.iptv.redactIptvCredentials
 import com.nuvio.app.features.iptv.requestHeaders
 import java.time.Instant
@@ -71,6 +73,11 @@ internal fun PlayerScreenRuntime.BindIptvLiveEffects() {
     LaunchedEffect(playbackSnapshot.isEnded, playbackAttemptId) {
         if (!playbackSnapshot.isEnded) return@LaunchedEffect
         // fork:live-tv-on-now - a recording that ran out has caught up with the present: carry on live.
+        IptvPlaybackSession.active.value?.let { active ->
+            val entry = active.catchup ?: return@let
+            // Watched to the end: nothing to carry on from next time.
+            IptvRepository.saveCatchupPosition(active.playlist.id, active.channel.key, entry, entry.endMs - entry.startMs)
+        }
         if (IptvPlaybackSession.active.value?.catchup != null) {
             IptvPlaybackSession.finishCatchup()?.let { live ->
                 IptvPlaybackLog.i { "recording ended; joining the channel live" }
@@ -100,6 +107,8 @@ internal fun PlayerScreenRuntime.BindIptvLiveEffects() {
         while (true) {
             delay(60_000L)
             val active = IptvPlaybackSession.active.value ?: continue
+            // A recording's place, in case the app is closed rather than the player.
+            if (active.catchup != null && playbackSnapshot.isPlaying) saveIptvRecordingPosition()
             if (playbackSnapshot.isPlaying && active.catchup == null) {
                 IptvBrakeEngine.tick(active.playlist, active.channel)
                 // fork:live-tv-taste - what was watched and finished, for the Stage's picks.
@@ -173,7 +182,10 @@ internal fun PlayerScreenRuntime.BindIptvLiveEffects() {
     }
 
     DisposableEffect(Unit) {
-        onDispose { IptvPlaybackSession.clear() }
+        onDispose {
+            saveIptvRecordingPosition()
+            IptvPlaybackSession.clear()
+        }
     }
 }
 
@@ -207,6 +219,9 @@ private const val IPTV_STALL_PROGRESS_MS = 1_000L
  */
 private const val IPTV_STUCK_BUFFER_MS = 3_000L
 
+/** How long a channel plays before its copies in the other playlists are looked up. */
+private const val IPTV_OTHER_PLAYLISTS_DELAY_MS = 5_000L
+
 /** How long a stall may hold [IPTV_STUCK_BUFFER_MS] without the position moving before reopening. */
 private const val IPTV_STUCK_RECONNECT_MS = 8_000L
 
@@ -236,7 +251,15 @@ private fun PlayerScreenRuntime.BindIptvStallReconnect() {
             // fork:live-tv-on-now - reopening a recording would start the programme again; leave it to buffer.
             val recording = IptvPlaybackSession.active.value?.catchup != null
             if (recording || !snapshot.isLoading || !played || snapshot.isEnded || !shouldPlay) {
-                if (!snapshot.isLoading && snapshot.isPlaying) played = true
+                if (!snapshot.isLoading && snapshot.isPlaying && !played) {
+                    played = true
+                    IptvPlaybackSession.markActiveSourceHealthy()
+                    // For the Sources panel. Later than the start, so stepping through channels never searches.
+                    launch {
+                        delay(IPTV_OTHER_PLAYLISTS_DELAY_MS)
+                        IptvPlaybackSession.searchOtherPlaylists()
+                    }
+                }
                 stallStartMs = 0L
                 stuckStartMs = 0L
                 continue
@@ -339,6 +362,28 @@ private fun PlayerPlaybackSnapshot.bufferedAheadMs(): Long = (bufferedPositionMs
  */
 internal fun PlayerScreenRuntime.handleIptvPlaybackError(message: String, playbackFailedToast: String) {
     if (tryNextIptvFormat(message)) return
+    if (IptvPlaybackSession.hasPendingAlternateSources()) {
+        val failedUrl = activeSourceUrl
+        val failedAttemptId = playbackAttemptId
+        val failed = IptvPlaybackSession.active.value
+        iptvLinkJob?.cancel()
+        IptvPlaybackSession.setOpening(null)
+        iptvLinkJob = scope.launch {
+            val next = IptvPlaybackSession.nextAlternateSource(failedUrl)
+            if (next != null) {
+                playbackSourceFailureActive = false
+                iptvReconnectTimesMs.clear()
+                reopenIptvSource(next.url)
+            } else if (playbackAttemptId != failedAttemptId || !IptvPlaybackSession.isPlaying(failed)) {
+                // No copy because another channel was asked for meanwhile (a reminder's): that one plays, so stay.
+                IptvPlaybackLog.i { "alternate copy search dropped: the channel changed" }
+            } else {
+                IptvPlaybackLog.w { "no alternate copy of this channel played: ${redactIptvCredentials(message)}" }
+                exitAfterPlaybackFailure(message, playbackFailedToast)
+            }
+        }
+        return
+    }
     IptvPlaybackLog.w { "no format of this channel played: ${redactIptvCredentials(message)}" }
     exitAfterPlaybackFailure(message, playbackFailedToast)
 }
@@ -360,7 +405,45 @@ internal fun PlayerScreenRuntime.tryNextIptvFormat(reason: String): Boolean {
 private fun PlayerScreenRuntime.tryAnotherIptvCopy(reason: String) {
     if (!IptvPlaybackSession.hasAlternates()) return
     iptvReconnectTimesMs.clear()
-    tryNextIptvFormat(reason)
+    if (tryNextIptvFormat(reason)) return
+    if (!IptvPlaybackSession.hasPendingAlternateSources()) return
+    val failedUrl = activeSourceUrl
+    iptvLinkJob?.cancel()
+    iptvLinkJob = scope.launch {
+        val next = IptvPlaybackSession.nextAlternateSource(failedUrl)
+        if (next != null) {
+            playbackSourceFailureActive = false
+            reopenIptvSource(next.url)
+        }
+    }
+}
+
+/**
+ * Nothing played within the startup allowance: the channel's next format, or else its next copy. The copy may have to
+ * be looked for, so the slow source stays open meanwhile and keeps playing if it starts first, or if there is no copy.
+ */
+internal suspend fun PlayerScreenRuntime.handleIptvStartupTimeout(reason: String) {
+    // Already on the way to another channel or copy, which a search from here would cancel.
+    if (iptvLinkJob?.isActive == true) return
+    if (tryNextIptvFormat(reason) || !IptvPlaybackSession.hasPendingAlternateSources()) return
+    val slowUrl = activeSourceUrl
+    val slowAttemptId = playbackAttemptId
+    IptvPlaybackLog.i { "nothing played in time (${redactIptvCredentials(reason)}); looking for another copy" }
+    val search = scope.launch {
+        val next = IptvPlaybackSession.nextAlternateSource(slowUrl) ?: return@launch
+        playbackSourceFailureActive = false
+        iptvReconnectTimesMs.clear()
+        reopenIptvSource(next.url)
+    }
+    iptvLinkJob = search
+    while (search.isActive) {
+        if (playerStartedSourceUrl == slowUrl && playerStartedAttemptId == slowAttemptId) {
+            search.cancel()
+            IptvPlaybackSession.markActiveSourceHealthy()
+            return
+        }
+        delay(250L)
+    }
 }
 
 private fun failedFormat(url: String): String =
@@ -373,6 +456,8 @@ private suspend fun PlayerScreenRuntime.reconnectIptvSource() {
 
 /** Opens [url] as a fresh attempt; the same URL again is a reconnect (the engine keys on the attempt). */
 private fun PlayerScreenRuntime.reopenIptvSource(url: String) {
+    // Each link may bring its own headers (an add-on stream's proxy headers); the channel's are the base.
+    IptvPlaybackSession.headersFor(url)?.let { activeSourceHeaders = sanitizePlaybackHeaders(it) }
     activeInitialPositionMs = 0L
     activeInitialProgressFraction = null
     errorMessage = null
@@ -397,6 +482,9 @@ internal fun PlayerScreenRuntime.handleIptvControlsEvent(type: String, value: Do
         "previousEpisode" -> switchIptvChannel(-1)
         "iptvChannel" -> switchIptvChannel(if (value < 0) -1 else 1)
         "iptvChannelNumber" -> switchIptvChannelNumber(value.toInt())
+        // fork:live-tv-stream-picker - the Sources panel's rows are the channel's streams; there is nothing to reload.
+        "selectSource" -> playIptvStream(value.toInt())
+        "reloadSources" -> Unit
         // fork:live-tv-brakes - the answer to the HUD's choice card.
         // fork:live-tv-reminder-card - the reminder card shares the HUD's choice card; it answers first when it is up.
         "iptvChoice" -> if (!IptvReminderEngine.answer(value.toInt())) when (IptvBrakeEngine.answer(value.toInt())) {
@@ -418,6 +506,9 @@ internal fun PlayerScreenRuntime.handleIptvControlsEvent(type: String, value: Do
             IptvGroups.ids(content).getOrNull(value.toInt())?.let { iptvPanelGroup = it }
         }
         "iptvPanelPlay" -> playFromIptvPanel(value.toInt())
+        // Catch-up: the HUD's seek bar covers the programme, and its badge joins the channel live.
+        "iptvRecordingSeek" -> seekIptvRecording(value.toLong())
+        "iptvGoLive" -> joinLiveFromRecording()
         else -> return false
     }
     return true
@@ -436,20 +527,160 @@ private fun PlayerScreenRuntime.playFromIptvPanel(uid: Int) {
     val content = IptvRepository.contentState(current.playlist.id).value.content ?: return
     val groupId = if (iptvPanelQuery.isNotBlank()) IptvGroups.ALL else iptvPanelGroupId(current)
     val group = IptvGroups.channels(content, groupId, IptvRepository.settings.value)
-    val channel = group.firstOrNull { it.uid == uid } ?: content.channels.getOrNull(uid) ?: return
+    val channel = group.firstOrNull { it.uid == uid } ?: content.channels.firstOrNull { it.uid == uid } ?: return
     if (group.isNotEmpty()) IptvPlaybackSession.setZapList(group)
     zapTo(channel)
 }
 
-/** The Sources and Episodes actions mean nothing for a channel; they step channels instead. */
+/**
+ * fork:live-tv-stream-picker - an add-on channel's streams as the Sources panel's rows (PenguPlay answers an event with
+ * every feed it found): the add-on's own name for each, the playing one marked. Empty when there is nothing to choose.
+ */
+internal fun iptvStreamSourceItems(active: IptvPlaybackSession.Active?): List<PlayerControlSourceItem> {
+    if (active == null || !IptvPlaybackSession.hasSourceChoices(active)) return emptyList()
+    val choices = IptvPlaybackSession.streamChoices(active)
+    val others = IptvPlaybackSession.otherAlternateSources(active)
+    val items = ArrayList<PlayerControlSourceItem>()
+    if (choices.isNotEmpty()) {
+        choices.forEachIndexed { index, stream ->
+            items += PlayerControlSourceItem(
+                index = index,
+                label = stream.label.ifBlank { "Stream ${index + 1}" },
+                subtitle = stream.detail,
+                addonName = active.activeSource.playlist.name,
+                isCurrent = index == active.index,
+            )
+        }
+    } else {
+        val current = active.current
+        items += PlayerControlSourceItem(
+            index = 0,
+            label = current.label.ifBlank { active.currentSource.channel.name.ifBlank { active.channel.name } },
+            subtitle = current.detail.ifBlank { IptvChannelMerge.qualityLabel(active.currentSource.channel.name).orEmpty() },
+            addonName = active.activeSource.playlist.name,
+            isCurrent = true,
+        )
+    }
+    val offset = items.size
+    others.forEachIndexed { altIndex, source ->
+        items += PlayerControlSourceItem(
+            index = offset + altIndex,
+            label = source.channel.name.ifBlank { active.channel.name },
+            subtitle = IptvChannelMerge.qualityLabel(source.channel.name).orEmpty(),
+            addonName = source.playlist.name,
+            isCurrent = false,
+        )
+    }
+    return items
+}
+
+/** Plays the [index]th of the channel's streams or alternate copies, picked in the Sources panel. */
+private fun PlayerScreenRuntime.playIptvStream(index: Int) {
+    val active = IptvPlaybackSession.active.value ?: return
+    val choices = IptvPlaybackSession.streamChoices(active)
+    val activeStreamCount = if (choices.isNotEmpty()) choices.size else 1
+    if (index < activeStreamCount) {
+        if (index == active.index) return
+        val stream = IptvPlaybackSession.selectCandidate(index) ?: return
+        IptvPlaybackLog.i { "stream ${index + 1} of ${choices.size} picked for '${active.channel.name}'" }
+        iptvReconnectTimesMs.clear()
+        playbackSourceFailureActive = false
+        reopenIptvSource(stream.url)
+        return
+    }
+    val altSource = IptvPlaybackSession.otherAlternateSources(active).getOrNull(index - activeStreamCount) ?: return
+    iptvLinkJob?.cancel()
+    iptvLinkJob = scope.launch {
+        val stream = IptvPlaybackSession.selectAlternateSource(altSource)
+        if (stream == null) {
+            IptvLinkFailure.show(altSource.channel)
+            return@launch
+        }
+        IptvPlaybackLog.i { "alternate source '${altSource.channel.name}' (${altSource.playlist.name}) picked for '${active.channel.name}'" }
+        iptvReconnectTimesMs.clear()
+        playbackSourceFailureActive = false
+        reopenIptvSource(stream.url)
+    }
+}
+
+/**
+ * The Sources and Episodes actions mean nothing for a channel; they step channels instead. An add-on channel with
+ * several streams or a channel with alternate copies is the exception: Sources opens the panel listing them.
+ */
 internal fun PlayerScreenRuntime.handleIptvControlsAction(action: PlayerControlsAction): Boolean {
     if (!isIptvPlayback) return false
     when (action) {
-        PlayerControlsAction.Sources -> switchIptvChannel(1)
+        PlayerControlsAction.Sources ->
+            if (IptvPlaybackSession.hasSourceChoices()) showSourcesPanel = true else switchIptvChannel(1)
         PlayerControlsAction.Episodes -> switchIptvChannel(-1)
+        // Catch-up: a step past what mpv holds reopens the recording there instead of stopping at the cache's edge.
+        PlayerControlsAction.SeekBack, PlayerControlsAction.KeyboardSeekBack -> return stepIptvRecording(-seekStepMs)
+        PlayerControlsAction.SeekForward, PlayerControlsAction.KeyboardSeekForward -> return stepIptvRecording(seekStepMs)
         else -> return false
     }
     return true
+}
+
+/** How far behind the playing position mpv is relied on to still hold a recording (its back buffer is ~2 min of HD). */
+private const val IPTV_RECORDING_BACK_CACHE_MS = 60_000L
+
+/** Whether a catch-up reopen sent by [seekIptvRecording] has not started playing yet. */
+private fun PlayerScreenRuntime.iptvRecordingSeekPending(): Boolean {
+    if (iptvRecordingSeekMs < 0L) return false
+    val since = System.currentTimeMillis() - iptvRecordingSeekAtMs
+    return since < 2_000L || (since < 15_000L && playbackSnapshot.isLoading)
+}
+
+/** Steps [deltaMs] through the recording being caught up; false (the normal step) when live. */
+private fun PlayerScreenRuntime.stepIptvRecording(deltaMs: Long): Boolean {
+    val active = IptvPlaybackSession.active.value ?: return false
+    if (active.catchup == null) return false
+    val from = if (iptvRecordingSeekPending()) iptvRecordingSeekMs else active.catchupOffsetMs + playbackSnapshot.positionMs
+    seekIptvRecording(from + deltaMs)
+    return true
+}
+
+/**
+ * Catch-up: to [programmeMs] from the programme's start. Inside what mpv holds it is an ordinary seek; anywhere else
+ * the recording is reopened from there ([IptvPlaybackSession.seekCatchup]), since its connection cannot seek.
+ */
+internal fun PlayerScreenRuntime.seekIptvRecording(programmeMs: Long) {
+    val active = IptvPlaybackSession.active.value ?: return
+    val entry = active.catchup ?: return
+    val target = programmeMs.coerceIn(0L, (entry.endMs - entry.startMs - 1_000L).coerceAtLeast(0L))
+    val local = target - active.catchupOffsetMs
+    val snapshot = playbackSnapshot
+    val held = (snapshot.positionMs - IPTV_RECORDING_BACK_CACHE_MS).coerceAtLeast(0L)..(snapshot.bufferedPositionMs - 1_000L)
+    if (!iptvRecordingSeekPending() && local in held) {
+        playerController?.seekTo(local)
+        return
+    }
+    val url = IptvPlaybackSession.seekCatchup(target) ?: return
+    IptvPlaybackLog.i { "recording seek to ${target / 1000}s of '${entry.title}': reopening the recording there" }
+    iptvRecordingSeekMs = target
+    iptvRecordingSeekAtMs = System.currentTimeMillis()
+    iptvReconnectTimesMs.clear()
+    playbackSourceFailureActive = false
+    reopenIptvSource(url)
+}
+
+/** Notes how far into the recording being caught up playback got, so playing it again carries on from there. */
+private fun PlayerScreenRuntime.saveIptvRecordingPosition() {
+    val active = IptvPlaybackSession.active.value ?: return
+    val entry = active.catchup ?: return
+    val at = if (iptvRecordingSeekPending()) iptvRecordingSeekMs else active.catchupOffsetMs + playbackSnapshot.positionMs
+    IptvRepository.saveCatchupPosition(active.playlist.id, active.channel.key, entry, at)
+}
+
+/** Catch-up's Go live: leaves the recording for the channel as it is now. */
+private fun PlayerScreenRuntime.joinLiveFromRecording() {
+    saveIptvRecordingPosition()
+    val live = IptvPlaybackSession.finishCatchup() ?: return
+    IptvPlaybackLog.i { "go live from a recording" }
+    iptvRecordingSeekMs = -1L
+    iptvReconnectTimesMs.clear()
+    playbackSourceFailureActive = false
+    reopenIptvSource(live)
 }
 
 internal fun PlayerScreenRuntime.switchIptvChannel(delta: Int) {
@@ -467,17 +698,36 @@ internal fun PlayerScreenRuntime.switchIptvChannelNumber(number: Int) {
 }
 
 private fun PlayerScreenRuntime.zapTo(channel: IptvChannel) {
+    saveIptvRecordingPosition()
     iptvLinkJob?.cancel()
     IptvPlaybackSession.setOpening(null)
-    if (IptvPlaybackSession.active.value?.channel?.uid == channel.uid) return
+    val current = IptvPlaybackSession.active.value ?: return
+    if (current.channel.uid == channel.uid) return
     IptvBrakeEngine.noteChange() // fork:live-tv-brakes
-    if (!IptvPlaybackSession.needsLink(channel)) {
+    if (!IptvPlaybackSession.needsOpening(current.playlist, channel)) {
         openIptvChannel(channel, IptvPlaybackSession.switchTo(channel))
         return
     }
     IptvPlaybackSession.setOpening(channel)
     iptvLinkJob = scope.launch {
-        openIptvChannel(channel, IptvPlaybackSession.switchTo(channel, IptvPlaybackSession.linkCandidates(channel)))
+        val url = IptvPlaybackSession.open(current.playlist, channel, current.alternates)?.let {
+            IptvPlaybackSession.switchTo(
+                channel = channel,
+                link = it.play.candidates,
+                activeSource = it.play.source,
+                alternateSources = it.sources,
+                triedSourceKeys = it.play.triedKeys,
+                otherPlaylistsSearched = it.otherPlaylistsSearched,
+            )
+        }
+        if (url == null) {
+            // No link (an add-on that answered with nothing playable): the playing channel stays, and the
+            // opening marker goes, or channel up/down would keep stepping from the dead one.
+            IptvPlaybackSession.setOpening(null)
+            IptvLinkFailure.show(channel)
+            return@launch
+        }
+        openIptvChannel(channel, url)
     }
 }
 
@@ -533,8 +783,10 @@ internal fun PlayerScreenRuntime.rememberIptvControlState(): PlayerControlIptvSt
     val entries = remember(current.channel, now, guideVersion) {
         IptvEpgRepository.cached(current.playlist, current.channel, now).orEmpty()
     }
-    val nowEntry = entries.firstOrNull()?.takeIf { it.startMs <= now }
-    val nextEntry = entries.firstOrNull { it.startMs > now }
+    // Catch-up: the HUD shows the programme being played, not what is on the channel now.
+    val recording = current.catchup
+    val nowEntry = recording ?: entries.firstOrNull()?.takeIf { it.startMs <= now }
+    val nextEntry = if (recording != null) null else entries.firstOrNull { it.startMs > now }
     val name = current.channel.name.ifBlank { stringResource(Res.string.iptv_channel_number, current.channel.num) }
 
     // The channel switcher: categories always (a few hundred at most), channels only while open.
@@ -599,7 +851,7 @@ internal fun PlayerScreenRuntime.rememberIptvControlState(): PlayerControlIptvSt
         channelLabel = "${current.channel.num}  $name",
         nowTitle = nowEntry?.title.orEmpty(),
         nowTimeLabel = nowEntry?.let { "${iptvTime(it.startMs)} – ${iptvTime(it.endMs)}" }.orEmpty(),
-        nowProgress = nowEntry?.progress(now) ?: -1f,
+        nowProgress = if (recording != null) -1f else nowEntry?.progress(now) ?: -1f,
         nextLabel = nextEntry?.let { stringResource(Res.string.iptv_tab_next, iptvTime(it.startMs), it.title) }.orEmpty(),
         liveLabel = stringResource(Res.string.iptv_hud_live),
         goLiveLabel = stringResource(Res.string.iptv_hud_go_live),
@@ -613,6 +865,8 @@ internal fun PlayerScreenRuntime.rememberIptvControlState(): PlayerControlIptvSt
         groups = groups,
         channels = channelItems,
         channelsNote = channelsNote,
+        recordingDurationMs = recording?.let { (it.endMs - it.startMs).coerceAtLeast(0L) } ?: 0L,
+        recordingOffsetMs = if (recording != null) current.catchupOffsetMs else 0L,
     )
 }
 
